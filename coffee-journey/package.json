@@ -1,0 +1,12 @@
+{
+  "name": "coorg-coffee-journey",
+  "version": "1.0.0",
+  "description": "From Seed to Cup — The Lifecycle of Specialty Coffee from Coorg",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js 8080"
+  },
+  "keywords": ["coffee", "coorg", "specialty-coffee", "landing-page", "webgl"],
+  "author": "",
+  "license": "ISC"
+}

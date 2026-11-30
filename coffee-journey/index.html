@@ -1,0 +1,2651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <title>From Seed to Cup — The Lifecycle of Specialty Coffee</title>
+  
+  <!-- Nunito & Inter Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700;1,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after, html, body, button, input, select, textarea {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    }
+
+    :root {
+      --soil: #000000;
+      --bg-black: #000000;
+      --parchment: #F3EFE6;
+      --crema: #C68B59;
+      --crema-light: #E8B688;
+      --crema-glow: rgba(198, 139, 89, 0.4);
+      --grey-glow: rgba(190, 190, 190, 0.45);
+      --amazon-gold: #FF9900;
+    }
+
+    /* ─── FULLY BLACK MAIN BACKGROUND WITH OVERFLOW CONTROL ─── */
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden; /* Controlled via our grease step controller */
+      background-color: #000000 !important;
+      color: var(--parchment);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ─── FIXED CINEMATIC VIEWPORT ─── */
+    #viewport {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      z-index: 1;
+      pointer-events: none;
+      background-color: #000000;
+    }
+
+    #bg-dynamic {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-color: #000000;
+    }
+
+    #film-grain {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    #vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background: radial-gradient(circle at center, rgba(0,0,0,0) 45%, rgba(0,0,0,0.85) 95%);
+    }
+
+    /* ─── NO-OVERLAP SCENE CONTAINERS (Protected 170px Right Corridor for Falling Cherry) ─── */
+    .stage-scene {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      padding: 0 170px 0 6vw;
+      opacity: 0;
+      transform: translate3d(0, 30px, 0) scale(0.98);
+      transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .stage-scene.active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .stage-scene.align-media-right {
+      justify-content: flex-end;
+      padding-right: 170px;
+    }
+    .stage-scene.align-media-left {
+      justify-content: flex-start;
+      padding-left: 6vw;
+    }
+
+    /* ─── GLOWING GREY BOX-SHADOW EFFECT ON ALL IMAGES ─── */
+    .stage-media-wrap {
+      position: relative;
+      width: min(540px, 42vw);
+      height: min(470px, 56vh);
+      border-radius: 20px;
+      overflow: hidden;
+      transform: translate3d(0,0,0);
+      pointer-events: none;
+      box-shadow: 
+        0 0 28px 4px rgba(210, 210, 210, 0.42),
+        0 0 65px 12px rgba(150, 150, 150, 0.22),
+        0 0 100px 20px rgba(100, 100, 100, 0.12),
+        0 0 0 1px rgba(230, 230, 230, 0.4);
+      background-color: #0a0a0a;
+    }
+
+    .stage-img-bg {
+      position: absolute;
+      inset: -4%;
+      width: 108%;
+      height: 108%;
+      object-fit: cover;
+      object-position: center;
+      filter: brightness(0.92) contrast(1.06);
+      pointer-events: none;
+      border-radius: 20px;
+      transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.8s ease;
+      will-change: transform;
+    }
+    .stage-scene.active .stage-img-bg {
+      transform: scale(1.025);
+    }
+
+    .stage-media-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.4) 65%, rgba(0,0,0,0.85) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .stage-badge-img {
+      position: absolute;
+      right: 20px;
+      bottom: 20px;
+      width: min(180px, 32%);
+      height: min(130px, 30%);
+      border-radius: 14px;
+      overflow: hidden;
+      z-index: 2;
+      pointer-events: none;
+      transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s ease;
+      will-change: transform;
+      box-shadow: 
+        0 0 20px rgba(220, 220, 220, 0.4),
+        0 0 45px rgba(160, 160, 160, 0.25),
+        0 0 0 1px rgba(240, 240, 240, 0.4);
+    }
+    .stage-scene.active .stage-badge-img {
+      transform: translateY(-4px) scale(1.02);
+    }
+    .stage-badge-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 14px;
+    }
+
+    .telemetry-panel {
+      position: absolute;
+      left: 20px;
+      bottom: 20px;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(10, 10, 10, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(220, 220, 220, 0.3);
+      box-shadow: 0 0 20px rgba(180, 180, 180, 0.2);
+      pointer-events: none;
+    }
+    .telemetry-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .telemetry-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(243,239,230,0.6);
+    }
+    .telemetry-value {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--crema-light);
+    }
+
+    #atmosphere-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* ─── MASTER SLIDE CONTAINER (PRECISION GREASE STEP ENGINE) ─── */
+    #master-slide-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .screen-stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 0 170px 0 6vw;
+      pointer-events: none;
+    }
+
+    /* Screen 0: Hero Cover */
+    #screen-0 {
+      justify-content: center;
+      text-align: center;
+      padding: 0 170px 0 6vw;
+    }
+    .hero-content-box {
+      pointer-events: all;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 20;
+    }
+    .hero-eyebrow {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.25em;
+      color: var(--crema);
+      margin-bottom: 18px;
+      background: rgba(198, 139, 89, 0.12);
+      border: 1px solid rgba(198, 139, 89, 0.35);
+      padding: 6px 18px;
+      border-radius: 100px;
+    }
+    .hero-title {
+      font-size: clamp(48px, 8.5vw, 96px);
+      font-weight: 900;
+      line-height: 0.98;
+      color: #FFFFFF;
+      margin-bottom: 20px;
+      letter-spacing: -0.02em;
+    }
+    .hero-title em {
+      font-style: italic;
+      color: var(--crema-light);
+      font-weight: 900;
+    }
+    .hero-sub {
+      font-size: clamp(14px, 2vw, 18px);
+      color: rgba(243, 239, 230, 0.72);
+      max-width: 520px;
+      line-height: 1.68;
+      font-weight: 500;
+      margin-bottom: 36px;
+    }
+    .hero-scroll-cue {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: var(--crema);
+      animation: cueBounce 2.2s infinite ease-in-out;
+      cursor: pointer;
+    }
+    @keyframes cueBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(8px); }
+    }
+
+    /* ─── NARRATIVE STORY CARDS ─── */
+    .story-card-wrapper {
+      position: relative;
+      width: min(460px, 42vw);
+      pointer-events: all;
+      opacity: 0;
+      transform: translate3d(0, 30px, 0);
+      transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .story-card-wrapper.active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    .story-card-wrapper.align-left {
+      margin-right: auto;
+      margin-left: 0;
+    }
+    .story-card-wrapper.align-right {
+      margin-left: auto;
+      margin-right: 0;
+    }
+
+    .story-card {
+      background: rgba(8, 8, 8, 0.92);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 30px 28px;
+      box-shadow: 
+        0 20px 50px rgba(0,0,0,0.95), 
+        0 0 30px rgba(180, 180, 180, 0.15),
+        0 1px 0 rgba(255,255,255,0.1) inset;
+      transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+    .story-card:hover {
+      border-color: rgba(198, 139, 89, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--crema);
+      background: rgba(198, 139, 89, 0.12);
+      border: 1px solid rgba(198, 139, 89, 0.3);
+      padding: 5px 14px;
+      border-radius: 100px;
+      margin-bottom: 14px;
+    }
+    .stage-pill::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--crema);
+      box-shadow: 0 0 8px var(--crema);
+    }
+
+    .story-title {
+      font-size: clamp(26px, 3.6vw, 38px);
+      font-weight: 800;
+      line-height: 1.15;
+      color: #FFFFFF;
+      margin-bottom: 12px;
+      letter-spacing: -0.01em;
+    }
+    .story-title em {
+      font-style: italic;
+      color: var(--crema-light);
+      font-weight: 800;
+    }
+
+    .story-desc {
+      font-size: 14px;
+      line-height: 1.7;
+      color: rgba(243, 239, 230, 0.82);
+      font-weight: 400;
+      margin-bottom: 18px;
+    }
+
+    .spec-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .spec-item {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: var(--parchment);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .spec-item strong {
+      color: var(--crema);
+      font-weight: 800;
+    }
+
+    /* ─── SECTION 7: POPULAR BEST IN NATURE COFFEE PACKETS (AMAZON SHOP) ─── */
+    #screen-7 {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 85px 170px 40px 6vw;
+      background: #000000;
+      pointer-events: all;
+      overflow-y: auto; /* Allow internal browsing */
+    }
+
+    .market-header {
+      text-align: center;
+      max-width: 680px;
+      margin-bottom: 30px;
+    }
+    .market-header h2 {
+      font-size: clamp(30px, 4.5vw, 44px);
+      font-weight: 900;
+      color: #FFFFFF;
+      margin-bottom: 10px;
+    }
+    .market-header h2 em {
+      color: var(--crema);
+      font-style: italic;
+    }
+    .market-header p {
+      font-size: 14px;
+      color: rgba(243, 239, 230, 0.7);
+      line-height: 1.6;
+    }
+
+    .coffee-packs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 22px;
+      width: 100%;
+      max-width: 1200px;
+      margin-bottom: 40px;
+    }
+
+    .coffee-pack-card {
+      background: rgba(14, 14, 14, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: 
+        0 0 25px rgba(200, 200, 200, 0.25),
+        0 0 60px rgba(150, 150, 150, 0.12),
+        0 0 0 1px rgba(230, 230, 230, 0.3);
+    }
+    .coffee-pack-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--crema);
+      box-shadow: 
+        0 0 35px rgba(210, 210, 210, 0.45),
+        0 0 70px rgba(198, 139, 89, 0.25),
+        0 0 0 1px var(--crema);
+    }
+
+    .pack-image-wrap {
+      width: 100%;
+      height: 200px;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #222222 0%, #0d0d0d 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .pack-image-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: 100%;
+      object-fit: contain;
+      transition: transform 0.4s ease;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.8));
+    }
+    .coffee-pack-card:hover .pack-image-wrap img {
+      transform: scale(1.08);
+    }
+    .pack-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--crema-light);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 4px 10px;
+      border-radius: 100px;
+      z-index: 2;
+    }
+
+    .pack-body {
+      padding: 18px 18px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .pack-origin-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--crema);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pack-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 6px;
+      line-height: 1.35;
+      height: 44px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .pack-notes {
+      font-size: 12px;
+      color: rgba(243, 239, 230, 0.65);
+      line-height: 1.5;
+      margin-bottom: 12px;
+      height: 54px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      flex: none;
+    }
+    .pack-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .pack-roaster-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--crema-light);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
+    }
+    .pack-price {
+      font-size: 16px;
+      font-weight: 900;
+      color: #FFFFFF;
+    }
+
+    /* ─── UMBER FLUTE REEDED-GLASS BUTTON COMPONENT ─── */
+    .umber-flute-container {
+      position: relative;
+      width: 100%;
+      height: 48px;
+      margin-top: 14px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      overflow: visible;
+      display: block;
+      filter: drop-shadow(0 6px 18px rgba(198, 139, 89, 0.35));
+      transition: filter 0.25s ease;
+    }
+    .umber-flute-container:hover {
+      filter: drop-shadow(0 10px 26px rgba(198, 139, 89, 0.55));
+    }
+
+    .umber-flute-stage {
+      position: absolute;
+      left: -12px;
+      top: -9.6px;
+      width: calc(100% + 24px);
+      height: calc(100% + 31.2px);
+      pointer-events: none;
+      transform-origin: 50% 33.6px;
+      will-change: transform;
+    }
+
+    .umber-flute-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .umber-flute-target {
+      position: absolute;
+      left: 12px;
+      top: 9.6px;
+      width: calc(100% - 24px);
+      height: calc(100% - 31.2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding: 0 16px;
+      margin: 0;
+      border: none;
+      border-radius: 100px;
+      background: transparent;
+      cursor: pointer;
+      text-decoration: none;
+      color: #FFFFFF !important;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+      font-weight: 700;
+      font-size: 11.5px;
+      line-height: 1;
+      text-align: center;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+      pointer-events: auto;
+      touch-action: pan-y;
+      z-index: 2;
+    }
+
+    .umber-flute-target.fallback {
+      background: linear-gradient(135deg, var(--crema), #9A5A2B);
+      box-shadow: 0 10px 24px rgba(198, 139, 89, 0.35);
+    }
+
+    .umber-flute-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      pointer-events: none;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+      font-weight: 700;
+      color: #FFFFFF !important;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .umber-flute-text {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+      font-weight: 700;
+      color: #FFFFFF !important;
+    }
+
+    .umber-flute-label svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+      stroke: #FFFFFF;
+    }
+
+    .umber-flute-target:hover .umber-flute-label svg {
+      transform: translateX(2px) translateY(-1px);
+    }
+
+    .amazon-buy-btn, .coffeebeans-buy-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-radius: 100px;
+      text-decoration: none;
+    }
+    .amazon-buy-btn svg, .coffeebeans-buy-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .shuffle-action-btn {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(198, 139, 89, 0.35);
+      color: var(--crema-light);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      backdrop-filter: blur(8px);
+    }
+    .shuffle-action-btn:hover {
+      background: rgba(198, 139, 89, 0.2);
+      border-color: var(--crema);
+      color: #FFFFFF;
+      transform: translateY(-1px);
+    }
+    .shuffle-action-btn svg {
+      transition: transform 0.4s ease;
+    }
+    .shuffle-action-btn:hover svg {
+      transform: rotate(180deg);
+    }
+
+    /* ─── NAVIGATION BAR ─── */
+    #navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .nav-brand {
+      pointer-events: all;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #FFFFFF;
+    }
+    .nav-logo-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--crema), #8C5528);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px var(--crema-glow);
+    }
+    .nav-logo-text {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    .nav-controls {
+      pointer-events: all;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-right: 175px;
+    }
+
+    /* Moonlight Sonata Piano Audio Player Button */
+    .piano-audio-btn {
+      background: rgba(15, 15, 15, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(198, 139, 89, 0.45);
+      color: var(--parchment);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 18px;
+      border-radius: 100px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+    .piano-audio-btn:hover {
+      background: rgba(198, 139, 89, 0.25);
+      border-color: var(--crema);
+      transform: scale(1.03);
+    }
+    .piano-audio-btn.playing {
+      background: rgba(198, 139, 89, 0.32);
+      border-color: var(--crema);
+      color: var(--crema-light);
+      box-shadow: 0 0 20px var(--crema-glow);
+    }
+    .piano-note-icon {
+      font-size: 14px;
+      color: var(--crema);
+      animation: noteSway 3s ease-in-out infinite;
+    }
+    @keyframes noteSway {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(15deg) scale(1.1); }
+    }
+    .piano-equalizer {
+      display: flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 12px;
+    }
+    .piano-bar {
+      width: 2px;
+      height: 4px;
+      background: currentColor;
+      border-radius: 2px;
+    }
+    .piano-audio-btn.playing .piano-bar:nth-child(1) { animation: pbar 1.2s ease-in-out infinite 0.1s; }
+    .piano-audio-btn.playing .piano-bar:nth-child(2) { animation: pbar 0.9s ease-in-out infinite 0.3s; }
+    .piano-audio-btn.playing .piano-bar:nth-child(3) { animation: pbar 1.4s ease-in-out infinite 0.2s; }
+    @keyframes pbar {
+      0%, 100% { height: 3px; }
+      50% { height: 12px; }
+    }
+
+    /* ─── REAL-LIFE COFFEE TREE BRANCH & ZERO-OVERLAP FALLING CHERRY ─── */
+    #coffee-tree-branch {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 330px;
+      height: 280px;
+      z-index: 92;
+      pointer-events: none;
+      transform-origin: top right;
+      animation: branchWindSway 7s ease-in-out infinite;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    #coffee-tree-branch img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: top right;
+      display: block;
+      background: transparent !important;
+      border: none !important;
+      mix-blend-mode: screen;
+      -webkit-mask-image: radial-gradient(ellipse 95% 88% at 100% 0%, #000 45%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0.25) 78%, transparent 95%);
+      mask-image: radial-gradient(ellipse 95% 88% at 100% 0%, #000 45%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0.25) 78%, transparent 95%);
+      filter: contrast(1.18) brightness(0.95);
+    }
+    @keyframes branchWindSway {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(-1.2deg) scale(1.01); }
+    }
+
+    #falling-cherry-indicator {
+      position: fixed;
+      right: 32px;
+      top: 76px;
+      width: 105px;
+      height: 105px;
+      pointer-events: all;
+      cursor: pointer;
+      z-index: 96;
+      perspective: 900px;
+      transform-style: preserve-3d;
+      will-change: transform, filter, opacity;
+      transform-origin: 50% 50%;
+    }
+
+    #falling-cherry-indicator.attached-to-tree {
+      transform-origin: 55% 8%; /* Connected to branch stem joint */
+      animation: cherryBranchSway 5s ease-in-out infinite;
+      transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease;
+    }
+    @keyframes cherryBranchSway {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-3.5deg); }
+    }
+
+    #falling-cherry-indicator img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    #falling-cherry-indicator:hover img {
+      transform: scale(1.08) rotate(5deg);
+    }
+
+    /* Tasting Radar */
+    .tasting-radar-card {
+      margin-top: 18px;
+      padding: 16px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 14px;
+      border: 1px solid rgba(198,139,89,0.25);
+    }
+    .radar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .radar-bar-bg {
+      flex: 1;
+      height: 4px;
+      background: rgba(255,255,255,0.12);
+      margin: 0 12px;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .radar-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--crema), var(--crema-light));
+      border-radius: 2px;
+    }
+
+    .cta-explore-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px 24px;
+      background: linear-gradient(135deg, var(--crema), #9A5A2B);
+      color: #000000;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      border: none;
+      border-radius: 100px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(198, 139, 89, 0.35);
+      transition: all 0.25s ease;
+      text-decoration: none;
+    }
+    .cta-explore-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 32px rgba(198, 139, 89, 0.55);
+      color: #FFFFFF;
+    }
+
+    /* Mobile / Tablet Responsive Adjustments */
+    @media (max-width: 900px) {
+      #navbar { padding: 14px 18px; }
+      .nav-controls { margin-right: 90px; }
+      #coffee-tree-branch { width: 170px; height: 140px; }
+      #falling-cherry-indicator { width: 80px; height: 80px; right: 18px; top: 48px; }
+      
+      .stage-scene {
+        padding: 0 4vw;
+        align-items: flex-start;
+        padding-top: 14vh;
+      }
+      .stage-scene.align-media-right,
+      .stage-scene.align-media-left {
+        justify-content: center;
+      }
+      .stage-media-wrap {
+        width: 92vw;
+        height: 36vh;
+      }
+      .stage-badge-img { display: none; }
+      .telemetry-panel {
+        left: 12px;
+        bottom: 12px;
+        padding: 8px 12px;
+      }
+      .screen-stage {
+        padding: 0 4vw;
+        align-items: flex-end;
+        padding-bottom: 10vh;
+      }
+      .story-card-wrapper {
+        width: 92vw !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+      }
+      .story-card {
+        padding: 20px 18px;
+      }
+      .story-title {
+        font-size: 24px;
+      }
+      .coffee-packs-grid {
+        grid-template-columns: 1fr;
+      }
+      #screen-7 {
+        padding: 80px 4vw 60px 4vw;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Audio Element: Beethoven Moonlight Sonata (Op. 27 No. 2: Adagio sostenuto) -->
+  <audio id="piano-audio" src="assets/moonlight-sonata.ogg" loop preload="auto"></audio>
+
+  <!-- Navigation Bar -->
+  <header id="navbar">
+    <a href="#screen-0" class="nav-brand" onclick="goToStage(0); return false;">
+      <div class="nav-logo-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round">
+          <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+          <line x1="6" y1="1" x2="6" y2="4"></line>
+          <line x1="10" y1="1" x2="10" y2="4"></line>
+          <line x1="14" y1="1" x2="14" y2="4"></line>
+        </svg>
+      </div>
+      <span class="nav-logo-text">COORG ESTATE · KODAGU</span>
+    </a>
+
+    <div class="nav-controls">
+      <!-- Moonlight Sonata Piano Toggle -->
+      <button id="piano-toggle" class="piano-audio-btn" aria-label="Play Beethoven Moonlight Sonata">
+        <span class="piano-note-icon">♫</span>
+        <div class="piano-equalizer">
+          <div class="piano-bar"></div>
+          <div class="piano-bar"></div>
+          <div class="piano-bar"></div>
+        </div>
+        <span id="piano-label">Moonlight Sonata</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ─── FIXED CINEMATIC VIEWPORT ─── -->
+  <div id="viewport">
+    <div id="bg-dynamic"></div>
+    <div id="film-grain"></div>
+    <div id="vignette"></div>
+
+    <canvas id="atmosphere-canvas"></canvas>
+
+    <!-- STAGE 01 MEDIA: On RIGHT (Card is on LEFT) -->
+    <div class="stage-scene align-media-right" id="scene-0">
+      <div class="stage-media-wrap">
+        <img src="assets/stage1-soil-sprout.jpg" alt="Young Arabica Coffee Seedling Sprouting in Coorg Red Laterite Soil" class="stage-img-bg" id="img-0" loading="lazy" />
+        <div class="stage-media-overlay"></div>
+        <div class="stage-badge-img">
+          <img src="assets/stage1-coorg-canopy.jpg" alt="Mist-Shrouded Coorg Western Ghats Coffee Canopy" loading="lazy" />
+        </div>
+        <div class="telemetry-panel">
+          <div class="telemetry-row">
+            <span class="telemetry-title">Elevation</span>
+            <span class="telemetry-value">1,150m ASL · Western Ghats</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-title">Terroir Mineral</span>
+            <span class="telemetry-value">Humus-Rich Red Laterite Loam</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 02 MEDIA: On LEFT (Card is on RIGHT) -->
+    <div class="stage-scene align-media-left" id="scene-1">
+      <div class="stage-media-wrap">
+        <img src="assets/stage2-coffee-blossom.jpg" alt="White Jasmine-like Coffee Blossoms Blooming After Rain" class="stage-img-bg" id="img-1" loading="lazy" />
+        <div class="stage-media-overlay"></div>
+        <div class="stage-badge-img">
+          <img src="assets/stage2-farm-harvest.jpg" alt="Selective Hand-Picking of Ripe Crimson Arabica Cherries" loading="lazy" />
+        </div>
+        <div class="telemetry-panel">
+          <div class="telemetry-row">
+            <span class="telemetry-title">Sugar Brix</span>
+            <span class="telemetry-value">23.8° Bx (Peak Crimson)</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-title">Cultivation</span>
+            <span class="telemetry-value">100% Shade-Grown &amp; Hand-Picked</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 03 MEDIA: On RIGHT (Card is on LEFT) -->
+    <div class="stage-scene align-media-right" id="scene-2">
+      <div class="stage-media-wrap">
+        <img src="assets/stage3-spring-wash.jpg" alt="Fresh Coffee Beans Washing in Cauvery Mountain Spring Water" class="stage-img-bg" id="img-2" loading="lazy" />
+        <div class="stage-media-overlay"></div>
+        <div class="stage-badge-img">
+          <img src="assets/stage3-patio-drying.jpg" alt="Coffee Parchment Hand-Raked on Estate Brick Drying Patio" loading="lazy" />
+        </div>
+        <div class="telemetry-panel">
+          <div class="telemetry-row">
+            <span class="telemetry-title">Bean Moisture</span>
+            <span class="telemetry-value">11.5% Patio-Dried Target</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-title">Spring Wash</span>
+            <span class="telemetry-value">Cauvery Mountain Spring Washed</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 04 MEDIA: On LEFT (Card is on RIGHT) -->
+    <div class="stage-scene align-media-left" id="scene-3">
+      <div class="stage-media-wrap">
+        <img src="assets/stage4-roast-drum.jpg" alt="Coffee Beans Tumbling in Glowing Cast-Iron Drum Roaster" class="stage-img-bg" id="img-3" loading="lazy" />
+        <div class="stage-media-overlay"></div>
+        <div class="stage-badge-img">
+          <img src="assets/stage4-roasted-beans.jpg" alt="Freshly Roasted Glossy Coffee Beans Cooling with Spices" loading="lazy" />
+        </div>
+        <div class="telemetry-panel">
+          <div class="telemetry-row">
+            <span class="telemetry-title">Roast Temp</span>
+            <span class="telemetry-value">204.0°C · First Crack Snaps</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-title">Roast Profile</span>
+            <span class="telemetry-value">Full-Bodied Malabar Spice Medium</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 05 MEDIA: On RIGHT (Card is on LEFT) -->
+    <div class="stage-scene align-media-right" id="scene-4">
+      <div class="stage-media-wrap">
+        <img src="assets/stage5-bottomless-espresso.jpg" alt="Bottomless Naked Portafilter Extracting Tiger-Striped Crema" class="stage-img-bg" id="img-4" loading="lazy" />
+        <div class="stage-media-overlay"></div>
+        <div class="stage-badge-img">
+          <img src="assets/stage5-grinder-grounds.jpg" alt="Uniform Fresh Fine Espresso Grounds from Precision Burr Grinder" loading="lazy" />
+        </div>
+        <div class="telemetry-panel">
+          <div class="telemetry-row">
+            <span class="telemetry-title">Extraction</span>
+            <span class="telemetry-value">9.0 Bar Espresso / Filter Kaapi</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-title">Ratio &amp; Yield</span>
+            <span class="telemetry-value">18.5g In → 38.0g Out (26s)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 06 MEDIA: On LEFT (Card is on RIGHT) -->
+    <div class="stage-scene align-media-left" id="scene-5">
+      <div class="stage-media-wrap">
+        <img src="assets/stage6-final-espresso.jpg" alt="Steaming Ceramic Espresso Cup with Thick Golden Crema" class="stage-img-bg" id="img-5" loading="lazy" />
+        <div class="stage-media-overlay"></div>
+        <div class="stage-badge-img">
+          <img src="assets/stage6-coffee-table.jpg" alt="Cozy Coorg Coffee Ritual with Dark Cacao and Malabar Spices" loading="lazy" />
+        </div>
+        <div class="telemetry-panel">
+          <div class="telemetry-row">
+            <span class="telemetry-title">TDS Extraction</span>
+            <span class="telemetry-value">20.8% High Soluble Yield</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-title">Sensory Cup</span>
+            <span class="telemetry-value">Dark Cocoa, Cardamom &amp; Clove</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TOP RIGHT REAL COFFEE TREE BRANCH & ZERO-OVERLAP FALLING CHERRY ─── -->
+  <div id="coffee-tree-branch" aria-hidden="true">
+    <img src="assets/real-coffee-branch.jpg" alt="Real Arabica Coffee Tree Branch" />
+  </div>
+
+  <!-- Falling Coffee Cherry (Connected to tree at Stage 0, falls down on scroll without overlapping content) -->
+  <div id="falling-cherry-indicator" class="attached-to-tree" onclick="stepStage(1)" title="Click to Advance Stage">
+    <img src="assets/coffee-cherry-tracker.png" alt="Falling Coffee Cherry" />
+  </div>
+
+  <!-- ─── MASTER SLIDE CONTAINER (PRECISION CINEMATIC SCROLL ENGINE) ─── -->
+  <div id="master-slide-container">
+
+    <!-- ── SCREEN 0: DEDICATED HERO COVER (ZERO OVERLAP) ── -->
+    <section class="screen-stage" id="screen-0">
+      <div class="hero-content-box">
+        <div class="hero-eyebrow">The Legendary Shade-Grown Terroir of Coorg, India</div>
+        <h1 class="hero-title">Coorg <em>Estate</em><br />to <em>Cup</em></h1>
+        <p class="hero-sub">The journey of India’s prized shade-grown coffee—from the mist-shrouded Western Ghats of Kodagu to your cup.</p>
+        <div class="hero-scroll-cue" onclick="stepStage(1)">
+          <span>Scroll to Begin Story</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M7 13l5 5 5-5M7 6l5 5 5-5"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SCREEN 1: STAGE 01 (Seed & Terroir) ── -->
+    <section class="screen-stage" id="screen-1">
+      <div class="story-card-wrapper align-left" id="card-0">
+        <article class="story-card">
+          <div class="stage-pill">Stage 01 · Kodagu Highland Terroir</div>
+          <h2 class="story-title">The <em>Seed</em><br />in Coorg Red Soil</h2>
+          <p class="story-desc">
+            At 1,150 metres above sea level in the UNESCO-recognized Western Ghats of Kodagu, heirloom S795 and Chandragiri seeds germinate in humus-rich, red laterite loam. Grown 100% under a multi-tier forest canopy of wild fig, silver oak, and rosewood, the trees mature slowly without synthetic hasten, packing deep mineral complexity and low acidity into every bean.
+          </p>
+          <div class="spec-grid">
+            <div class="spec-item"><strong>Origin</strong> Coorg (Kodagu), Karnataka, India</div>
+            <div class="spec-item"><strong>Soil</strong> Forest Humus Red Laterite</div>
+            <div class="spec-item"><strong>Canopy</strong> 100% Native Bi-Level Shade</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── SCREEN 2: STAGE 02 (Bloom & Harvest) ── -->
+    <section class="screen-stage" id="screen-2">
+      <div class="story-card-wrapper align-right" id="card-1">
+        <article class="story-card">
+          <div class="stage-pill">Stage 02 · The Monsoon Bloom</div>
+          <h2 class="story-title">Blossom <em>Showers</em><br />&amp; Hand-Picking</h2>
+          <p class="story-desc">
+            In late March, sudden pre-monsoon "blossom showers" trigger an enchanting spectacle—entire Coorg hillsides explode overnight into a fragrant white sea of jasmine-like coffee flowers. Over nine months of misty monsoon drizzle, cherries ripen alongside wild black pepper vines, cardamom bushes, and Coorg mandarin orange groves before skilled Kodava harvesters hand-select only deep crimson cherries at 23.8° Brix.
+          </p>
+          <div class="spec-grid">
+            <div class="spec-item"><strong>Trigger</strong> March Blossom Showers</div>
+            <div class="spec-item"><strong>Intercropping</strong> Black Pepper &amp; Cardamom</div>
+            <div class="spec-item"><strong>Harvest</strong> Selective 100% Hand-Strip</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── SCREEN 3: STAGE 03 (Processing & Milling) ── -->
+    <section class="screen-stage" id="screen-3">
+      <div class="story-card-wrapper align-left" id="card-2">
+        <article class="story-card">
+          <div class="stage-pill">Stage 03 · Estate Wet Milling</div>
+          <h2 class="story-title">Cauvery Springs<br />&amp; <em>Patio Drying</em></h2>
+          <p class="story-desc">
+            Freshly picked cherries are pulped using pristine mountain spring water sourced from the sacred Cauvery watershed. The beans undergo a gentle 36-hour slow fermentation in cool estate vats to release sweet mucilage. The parchment is then spread evenly over traditional estate brick and tiled patios, hand-raked under tropical sun and mountain wind until reaching a calibrated 11.5% moisture.
+          </p>
+          <div class="spec-grid">
+            <div class="spec-item"><strong>Spring Wash</strong> Cauvery Watershed Water</div>
+            <div class="spec-item"><strong>Fermentation</strong> 36-Hour Slow Ferment</div>
+            <div class="spec-item"><strong>Drying</strong> 14 Days Open Brick Patios</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── SCREEN 4: STAGE 04 (The Journey & Roast) ── -->
+    <section class="screen-stage" id="screen-4">
+      <div class="story-card-wrapper align-right" id="card-3">
+        <article class="story-card">
+          <div class="stage-pill">Stage 04 · Thermal Craft</div>
+          <h2 class="story-title">Malabar Spice<br />&amp; <em>First Crack</em></h2>
+          <p class="story-desc">
+            Inside the cast-iron drum roaster, Coorg’s dense high-grown beans slowly absorb conductive heat. Because they grow surrounded by wild spice vines, thermal Maillard caramelization at 204°C First Crack unlocks warm, rich notes of Belgian dark chocolate, toasted cashew, and subtle aromatic undertones of green cardamom, nutmeg, and organic sugarcane jaggery.
+          </p>
+          <div class="spec-grid">
+            <div class="spec-item"><strong>First Crack</strong> 204.0°C Resonant Snap</div>
+            <div class="spec-item"><strong>Roast Style</strong> Full-Bodied Medium-Dark</div>
+            <div class="spec-item"><strong>Notes</strong> Dark Chocolate &amp; Cardamom</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── SCREEN 5: STAGE 05 (Grinding & Extraction) ── -->
+    <section class="screen-stage" id="screen-5">
+      <div class="story-card-wrapper align-left" id="card-4">
+        <article class="story-card">
+          <div class="stage-pill">Stage 05 · Extraction Mastery</div>
+          <h2 class="story-title">Nine Bars of<br /><em>Fluid Precision</em></h2>
+          <p class="story-desc">
+            Ground to a fine burr consistency, Coorg’s shade-grown beans yield intense soluble lipids. Extracted under 9 bars of pressure on modern espresso machines—or brewed into a velvety decoction in a traditional brass South Indian filter—the extraction flows with a dense, tiger-striped golden crema, completely devoid of harsh bitterness due to years of canopy shade maturity.
+          </p>
+          <div class="spec-grid">
+            <div class="spec-item"><strong>Dose</strong> 18.5g Fresh Ground</div>
+            <div class="spec-item"><strong>Methods</strong> 9-Bar Espresso / Filter Kaapi</div>
+            <div class="spec-item"><strong>Water Temp</strong> 93.0°C Pure PID</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── SCREEN 6: STAGE 06 (The Final Cup) ── -->
+    <section class="screen-stage" id="screen-6">
+      <div class="story-card-wrapper align-right" id="card-5">
+        <article class="story-card">
+          <div class="stage-pill">Stage 06 · The Culmination</div>
+          <h2 class="story-title"><em>Coorg Reserve</em><br />In Your Cup</h2>
+          <p class="story-desc">
+            The finished cup is a tribute to centuries of Coorg coffee craftsmanship. Rising steam carries deep aromas of dark cacao fudge, roasted almond, and warming Malabar spices. On the palate, expect a velvety, buttery body accompanied by the subtle sweetness of sugarcane jaggery.
+          </p>
+
+          <div class="tasting-radar-card">
+            <div class="radar-row">
+              <span>Dark Cocoa &amp; Cacao Fudge</span>
+              <div class="radar-bar-bg"><div class="radar-bar-fill" style="width: 94%"></div></div>
+              <strong>94</strong>
+            </div>
+            <div class="radar-row">
+              <span>Warm Malabar Cardamom &amp; Clove</span>
+              <div class="radar-bar-bg"><div class="radar-bar-fill" style="width: 90%"></div></div>
+              <strong>90</strong>
+            </div>
+            <div class="radar-row">
+              <span>Roasted Almond &amp; Nutmeg</span>
+              <div class="radar-bar-bg"><div class="radar-bar-fill" style="width: 92%"></div></div>
+              <strong>92</strong>
+            </div>
+            <div class="radar-row">
+              <span>Coorg Mandarin Blossom Zest</span>
+              <div class="radar-bar-bg"><div class="radar-bar-fill" style="width: 78%"></div></div>
+              <strong>78</strong>
+            </div>
+          </div>
+
+          <button class="cta-explore-btn" onclick="goToStage(7)">
+            <span>Explore Coorg Coffee Packets ↓</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── SCREEN 7: REAL INDIAN SPECIALTY COFFEE RECOMMENDATIONS (COFFEEBEANSINDIA.COM) ── -->
+    <section class="screen-stage" id="screen-7">
+      <div class="market-header">
+        <div class="stage-pill" style="margin-bottom:12px;">Curated Indian Specialty Reserve</div>
+        <h2>Discover <em>Specialty</em> Indian Roasts</h2>
+        <p>Direct from independent specialty roasters across India, powered by <strong>CoffeeBeansIndia.com</strong>. Real lots, fresh harvest cupping notes, and direct roaster ordering.</p>
+        <button id="shuffle-products-btn" class="shuffle-action-btn" title="Discover different specialty roasts" onclick="fetchAndRenderProducts(true)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+          <span>Shuffle Selection</span>
+        </button>
+      </div>
+
+      <div class="coffee-packs-grid" id="dynamic-coffee-grid">
+        <!-- Rendered dynamically on load & refresh -->
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ─── JAVASCRIPT: GREASE STEP ENGINE & MOONLIGHT SONATA PIANO ─── -->
+  <script>
+    'use strict';
+
+    // 8 Exact Snap Stages
+    const STAGE_TITLES = [
+      'COORG COFFEE EXPERIENCE',
+      'STAGE 01 · KODAGU SEED & TERROIR',
+      'STAGE 02 · BLOSSOM SHOWERS & HARVEST',
+      'STAGE 03 · CAUVERY SPRING WET MILL',
+      'STAGE 04 · MALABAR SPICE FIRST CRACK',
+      'STAGE 05 · EXTRACTION 9-BAR & KAAPI',
+      'STAGE 06 · COORG RESERVE CUP',
+      'COORG ESTATE COFFEE SHOP'
+    ];
+
+    const TOTAL_STAGES = 8;
+    let currentStage = 0;
+    let isTransitioning = false;
+    let transitionTimer = null;
+
+    // Cache Elements
+    const masterSlide = document.getElementById('master-slide-container');
+    const scenes = [];
+    const cards = [];
+    const fallingCherry = document.getElementById('falling-cherry-indicator');
+    const pianoAudio = document.getElementById('piano-audio');
+    const pianoBtn = document.getElementById('piano-toggle');
+    const pianoLabel = document.getElementById('piano-label');
+
+    for (let i = 0; i < 6; i++) {
+      scenes.push(document.getElementById(`scene-${i}`));
+      cards.push(document.getElementById(`card-${i}`));
+    }
+
+    function clamp(val, min, max) {
+      return Math.min(Math.max(val, min), max);
+    }
+
+    // ─── REALISTIC 3D CHERRY PHYSICS ENGINE (SPRING-DAMPED MOMENTUM & S-CURVE) ───
+    const STAGE_PHYSICS = [
+      // Stage 0: Connected to branch stem at top-right
+      { yRatio: 0.00, xOffset:   0, rotX:   0, rotY:   0, rotZ:   0, scale: 1.00, opacity: 1.00, shadowBlur: 18, shadowY: 10, shadowOpacity: 0.80 },
+      // Stage 1: Detaches! Caught in gentle mountain breeze drifting left
+      { yRatio: 0.16, xOffset: -24, rotX:  15, rotY: -18, rotZ:  30, scale: 1.05, opacity: 1.00, shadowBlur: 28, shadowY: 18, shadowOpacity: 0.88 },
+      // Stage 2: Monsoon blossom shower breeze curves it right
+      { yRatio: 0.33, xOffset:  18, rotX: -20, rotY:  24, rotZ:  75, scale: 0.98, opacity: 1.00, shadowBlur: 32, shadowY: 22, shadowOpacity: 0.85 },
+      // Stage 3: Cauvery spring air curves it back left
+      { yRatio: 0.50, xOffset: -18, rotX:  26, rotY: -28, rotZ: 135, scale: 1.02, opacity: 1.00, shadowBlur: 30, shadowY: 20, shadowOpacity: 0.85 },
+      // Stage 4: Tumbling through thermal roaster air currents, curves right
+      { yRatio: 0.66, xOffset:  14, rotX: -22, rotY:  20, rotZ: 195, scale: 0.96, opacity: 1.00, shadowBlur: 24, shadowY: 16, shadowOpacity: 0.80 },
+      // Stage 5: Approaching nine-bar extraction, aligning with cup
+      { yRatio: 0.80, xOffset:  -6, rotX:  16, rotY: -12, rotZ: 240, scale: 0.90, opacity: 0.92, shadowBlur: 20, shadowY: 14, shadowOpacity: 0.75 },
+      // Stage 6: Grounded in cup ritual; softly transitions into background
+      { yRatio: 0.88, xOffset:   0, rotX:   8, rotY:   0, rotZ: 275, scale: 0.78, opacity: 0.50, shadowBlur: 14, shadowY: 10, shadowOpacity: 0.60 },
+      // Stage 7: Reserve shop; fades out completely to avoid obscuring cards
+      { yRatio: 0.92, xOffset:   5, rotX:   0, rotY:   0, rotZ: 290, scale: 0.65, opacity: 0.00, shadowBlur: 10, shadowY:  6, shadowOpacity: 0.00 }
+    ];
+
+    let currentCherryPhys = {
+      currentY: 0,
+      currentX: 0,
+      rotX: 0,
+      rotY: 0,
+      rotZ: 0,
+      scale: 1,
+      opacity: 1
+    };
+    let cherryVelocity = { x: 0, y: 0, rotX: 0, rotY: 0, rotZ: 0, scale: 0, opacity: 0 };
+
+    // Spring damping constants for physically grounded momentum
+    const SPRING_K = 0.075; // Snappy, responsive acceleration
+    const SPRING_DAMP = 0.78; // Smooth, natural deceleration inertia
+
+    function cherryPhysicsLoop(timestamp) {
+      if (!fallingCherry) return;
+
+      const target = STAGE_PHYSICS[currentStage] || STAGE_PHYSICS[0];
+      const maxFallPx = Math.max(window.innerHeight - 200, 360);
+      const targetY = target.yRatio * maxFallPx;
+      const targetX = target.xOffset;
+
+      if (currentStage === 0) {
+        // Smoothly settle back to tree branch attachment
+        const forceY = (0 - currentCherryPhys.currentY) * SPRING_K;
+        cherryVelocity.y = (cherryVelocity.y + forceY) * SPRING_DAMP;
+        currentCherryPhys.currentY += cherryVelocity.y;
+
+        const forceX = (0 - currentCherryPhys.currentX) * SPRING_K;
+        cherryVelocity.x = (cherryVelocity.x + forceX) * SPRING_DAMP;
+        currentCherryPhys.currentX += cherryVelocity.x;
+
+        currentCherryPhys.rotZ += (0 - currentCherryPhys.rotZ) * 0.1;
+        currentCherryPhys.rotX += (0 - currentCherryPhys.rotX) * 0.1;
+        currentCherryPhys.rotY += (0 - currentCherryPhys.rotY) * 0.1;
+        currentCherryPhys.scale += (1 - currentCherryPhys.scale) * 0.1;
+        currentCherryPhys.opacity += (1 - currentCherryPhys.opacity) * 0.1;
+
+        if (Math.abs(currentCherryPhys.currentY) < 1.5 && Math.abs(currentCherryPhys.currentX) < 1.5) {
+          fallingCherry.classList.add('attached-to-tree');
+          fallingCherry.style.transform = 'translate3d(0, 0, 0)';
+          fallingCherry.style.opacity = '1';
+          fallingCherry.style.filter = 'drop-shadow(0 14px 28px rgba(0,0,0,0.95)) drop-shadow(0 0 20px rgba(220, 220, 220, 0.35))';
+          requestAnimationFrame(cherryPhysicsLoop);
+          return;
+        }
+      }
+
+      fallingCherry.classList.remove('attached-to-tree');
+
+      // Spring acceleration & inertia for Y (vertical mass)
+      const forceY = (targetY - currentCherryPhys.currentY) * SPRING_K;
+      cherryVelocity.y = (cherryVelocity.y + forceY) * SPRING_DAMP;
+      currentCherryPhys.currentY += cherryVelocity.y;
+
+      // Spring acceleration & inertia for X (lateral S-curve drift)
+      const forceX = (targetX - currentCherryPhys.currentX) * (SPRING_K * 0.9);
+      cherryVelocity.x = (cherryVelocity.x + forceX) * (SPRING_DAMP * 0.85);
+      currentCherryPhys.currentX += cherryVelocity.x;
+
+      // 3D rotation springs with tumbling inertia
+      const forceRotZ = (target.rotZ - currentCherryPhys.rotZ) * SPRING_K;
+      cherryVelocity.rotZ = (cherryVelocity.rotZ + forceRotZ) * SPRING_DAMP;
+      currentCherryPhys.rotZ += cherryVelocity.rotZ;
+
+      const forceRotX = (target.rotX - currentCherryPhys.rotX) * SPRING_K;
+      cherryVelocity.rotX = (cherryVelocity.rotX + forceRotX) * SPRING_DAMP;
+      currentCherryPhys.rotX += cherryVelocity.rotX;
+
+      const forceRotY = (target.rotY - currentCherryPhys.rotY) * SPRING_K;
+      cherryVelocity.rotY = (cherryVelocity.rotY + forceRotY) * SPRING_DAMP;
+      currentCherryPhys.rotY += cherryVelocity.rotY;
+
+      // Scale & opacity interpolation
+      currentCherryPhys.scale += (target.scale - currentCherryPhys.scale) * 0.08;
+      currentCherryPhys.opacity += (target.opacity - currentCherryPhys.opacity) * 0.08;
+
+      // Organic aerodynamic micro-sway (air resistance in flight)
+      let ambientSwayX = 0;
+      let ambientSwayRot = 0;
+      if (currentStage > 0 && currentStage < 7) {
+        ambientSwayX = Math.sin(timestamp * 0.0022) * 5.0;
+        ambientSwayRot = Math.cos(timestamp * 0.0018) * 3.5;
+      }
+
+      const finalX = currentCherryPhys.currentX + ambientSwayX;
+      const finalY = currentCherryPhys.currentY;
+      const finalRotX = currentCherryPhys.rotX;
+      const finalRotY = currentCherryPhys.rotY;
+      const finalRotZ = currentCherryPhys.rotZ + ambientSwayRot;
+      const finalScale = currentCherryPhys.scale;
+
+      // GPU-accelerated 3D transform for locked 60fps
+      fallingCherry.style.transform = 
+        `translate3d(${finalX.toFixed(2)}px, ${finalY.toFixed(2)}px, 0) ` +
+        `rotateX(${finalRotX.toFixed(2)}deg) ` +
+        `rotateY(${finalRotY.toFixed(2)}deg) ` +
+        `rotateZ(${finalRotZ.toFixed(2)}deg) ` +
+        `scale(${finalScale.toFixed(3)})`;
+
+      fallingCherry.style.opacity = Math.max(0, currentCherryPhys.opacity).toFixed(3);
+
+      // Dynamic shifting drop shadow with soft amber radiance
+      const shadowX = (-finalX * 0.35).toFixed(1);
+      const velFactor = Math.min(Math.abs(cherryVelocity.y) * 1.8, 14);
+      const shadowY = (target.shadowY + velFactor).toFixed(1);
+      const shadowBlur = (target.shadowBlur + velFactor * 1.2).toFixed(1);
+      const shadowAlpha = target.shadowOpacity.toFixed(2);
+
+      fallingCherry.style.filter = 
+        `drop-shadow(${shadowX}px ${shadowY}px ${shadowBlur}px rgba(0,0,0,${shadowAlpha})) ` +
+        `drop-shadow(0 0 18px rgba(220, 180, 140, 0.28))`;
+
+      requestAnimationFrame(cherryPhysicsLoop);
+    }
+
+    requestAnimationFrame(cherryPhysicsLoop);
+
+    function updateCherryPosition() {
+      // Retained for resize recalculations
+    }
+
+    // ── MASTER STAGE TRANSITION (CINEMATIC SCROLL ENGINE) ──
+    const SLIDE_TRANSITION_MS = 650; // Snappy, responsive 650ms slide duration
+    let lastTransitionTime = 0;
+
+    window.goToStage = function(targetIdx) {
+      targetIdx = clamp(targetIdx, 0, TOTAL_STAGES - 1);
+      if (targetIdx === currentStage) return;
+      const now = Date.now();
+      if (now - lastTransitionTime < SLIDE_TRANSITION_MS) return;
+
+      currentStage = targetIdx;
+      lastTransitionTime = now;
+      isTransitioning = true;
+
+      // GPU-accelerated smooth slide translation
+      requestAnimationFrame(() => {
+        masterSlide.style.transform = `translate3d(0, -${currentStage * 100}vh, 0)`;
+
+        // Update 6 Stage Scenes and Cards
+        for (let i = 0; i < 6; i++) {
+          const isThisActive = (currentStage === (i + 1));
+          if (isThisActive) {
+            scenes[i].classList.add('active');
+            cards[i].classList.add('active');
+          } else {
+            scenes[i].classList.remove('active');
+            cards[i].classList.remove('active');
+          }
+        }
+
+        // Wake Umber Flute button shaders when entering Reserve Shop
+        if (currentStage === 7 && window._umberFluteButtons) {
+          window._umberFluteButtons.forEach(btn => {
+            btn.wantResize = true;
+            btn.wake();
+          });
+        }
+      });
+
+      // Clear transition lock flag exactly after transition duration
+      clearTimeout(transitionTimer);
+      transitionTimer = setTimeout(() => {
+        isTransitioning = false;
+      }, SLIDE_TRANSITION_MS);
+    };
+
+    window.stepStage = function(dir) {
+      const now = Date.now();
+      if (now - lastTransitionTime < SLIDE_TRANSITION_MS) return;
+      goToStage(currentStage + dir);
+    };
+
+    // ── RESPONSIVE WHEEL EVENT: STRICT ONE-PAGE-PER-SCROLL ENGINE ──
+    let wheelDeltaAccum = 0;
+    let lastWheelEventTime = 0;
+
+    window.addEventListener('wheel', (e) => {
+      // Natural scrolling inside Reserve Shop (Stage 7)
+      const marketScreen = document.getElementById('screen-7');
+      if (currentStage === 7) {
+        if (e.deltaY > 0) return; // Allow natural downward browsing inside shop
+        if (marketScreen && marketScreen.scrollTop > 5) return; // Allow natural upward scrolling inside shop
+      }
+
+      e.preventDefault();
+
+      const now = Date.now();
+
+      // If slide is currently animating, cleanly swallow trailing inertia events without extending lock
+      if (now - lastTransitionTime < SLIDE_TRANSITION_MS) {
+        wheelDeltaAccum = 0;
+        return;
+      }
+
+      // Reset accumulation if user paused between gestures (>120ms) or reversed scroll direction
+      if (now - lastWheelEventTime > 120 || (wheelDeltaAccum > 0 && e.deltaY < 0) || (wheelDeltaAccum < 0 && e.deltaY > 0)) {
+        wheelDeltaAccum = 0;
+      }
+      lastWheelEventTime = now;
+
+      wheelDeltaAccum += e.deltaY;
+
+      // Light, responsive threshold: 24 is effortlessly reached by any single notch or flick,
+      // while preventing accidental micro-scroll triggers
+      if (Math.abs(wheelDeltaAccum) >= 24) {
+        const direction = wheelDeltaAccum > 0 ? 1 : -1;
+        wheelDeltaAccum = 0;
+        stepStage(direction);
+      }
+    }, { passive: false });
+
+    // ── RESPONSIVE TOUCH GESTURES (MOBILE / TABLET) ──
+    let touchStartY = 0;
+    let touchStartTime = 0;
+
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        touchStartY = e.touches[0].clientY;
+        touchStartTime = Date.now();
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length === 0) return;
+      const now = Date.now();
+      if (now - lastTransitionTime < SLIDE_TRANSITION_MS) return;
+
+      const marketScreen = document.getElementById('screen-7');
+      if (currentStage === 7 && marketScreen && marketScreen.scrollTop > 8) return;
+
+      const diffY = touchStartY - e.changedTouches[0].clientY;
+
+      // Deliberate, responsive swipe (>28px) advances exactly one stage
+      if (Math.abs(diffY) > 28) {
+        stepStage(diffY > 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    // ── KEYBOARD CONTROLS ──
+    window.addEventListener('keydown', (e) => {
+      const now = Date.now();
+      if (now - lastTransitionTime < SLIDE_TRANSITION_MS) return;
+
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault();
+        stepStage(1);
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        stepStage(-1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        goToStage(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        goToStage(TOTAL_STAGES - 1);
+      }
+    });
+
+    // ─── BEETHOVEN MOONLIGHT SONATA PIANO (PERFECT VOLUME) ───
+    let isPianoPlaying = false;
+    // Set volume to 0.35 (35% volume) for a serene, intimate, elegant piano ambience
+    pianoAudio.volume = 0.35;
+
+    function togglePiano() {
+      if (!isPianoPlaying) {
+        pianoAudio.play().then(() => {
+          isPianoPlaying = true;
+          pianoBtn.classList.add('playing');
+          pianoLabel.textContent = 'Playing: Moonlight Sonata';
+        }).catch(err => {
+          console.log('Audio autoplay prevented, user interaction required', err);
+        });
+      } else {
+        pianoAudio.pause();
+        isPianoPlaying = false;
+        pianoBtn.classList.remove('playing');
+        pianoLabel.textContent = 'Moonlight Sonata';
+      }
+    }
+
+    pianoBtn.addEventListener('click', togglePiano);
+
+    // Also auto-start Moonlight Sonata gently on first user click anywhere if paused
+    window.addEventListener('click', function autoStartOnFirstClick(e) {
+      if (!isPianoPlaying && !e.target.closest('#piano-toggle')) {
+        pianoAudio.play().then(() => {
+          isPianoPlaying = true;
+          pianoBtn.classList.add('playing');
+          pianoLabel.textContent = 'Playing: Moonlight Sonata';
+        }).catch(() => {});
+        window.removeEventListener('click', autoStartOnFirstClick);
+      }
+    }, { once: true });
+
+    // ─── FLOATING PARTICLES CANVAS ───
+    const canvas = document.getElementById('atmosphere-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      updateCherryPosition();
+      if (window._umberFluteButtons) {
+        window._umberFluteButtons.forEach(btn => {
+          btn.wantResize = true;
+          btn.wake();
+        });
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 2.2 + 0.8;
+        this.vx = (Math.random() - 0.5) * 0.4;
+        this.vy = -(Math.random() * 0.5 + 0.2);
+        this.alpha = Math.random() * 0.5 + 0.2;
+        this.life = Math.random() * 200 + 100;
+        this.age = 0;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.age++;
+        if (this.age > this.life || this.y < -10) {
+          this.reset();
+          this.y = canvas.height + 10;
+        }
+      }
+      draw(stageIdx) {
+        let color = '198, 139, 89';
+        if (stageIdx === 2) color = '160, 200, 140';
+        if (stageIdx === 3) color = '180, 210, 230';
+        if (stageIdx === 4) color = '255, 120, 40';
+        if (stageIdx >= 5) color = '243, 239, 230';
+
+        ctx.fillStyle = `rgba(${color}, ${this.alpha * (1 - this.age / this.life)})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 35; i++) particles.push(new Particle());
+
+    function renderAtmosphere() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.update();
+        p.draw(currentStage);
+      });
+      requestAnimationFrame(renderAtmosphere);
+    }
+    requestAnimationFrame(renderAtmosphere);
+
+    // ─── DYNAMIC REAL COFFEE RECOMMENDATIONS (COFFEEBEANSINDIA.COM) ───
+    let cachedCatalog = null;
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    async function fetchAndRenderProducts(isManualShuffle = false) {
+      const grid = document.getElementById('dynamic-coffee-grid');
+      if (!grid) return;
+
+      if (isManualShuffle) {
+        grid.style.opacity = '0.4';
+        grid.style.transform = 'scale(0.99)';
+        grid.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+      }
+
+      try {
+        // Query server endpoint with timestamp to guarantee fresh randomized products on every reload
+        const res = await fetch(`/api/coffee-products?count=4&_ts=${Date.now()}`);
+        if (!res.ok) throw new Error('Endpoint returned HTTP ' + res.status);
+        const products = await res.json();
+        if (Array.isArray(products) && products.length > 0) {
+          renderProductCards(products);
+          return;
+        }
+      } catch (apiErr) {
+        console.warn('API lookup fallback to static catalog:', apiErr);
+      }
+
+      // Offline / direct static fallback
+      try {
+        if (!cachedCatalog) {
+          const res = await fetch('assets/coffeebeansindia-products.json');
+          cachedCatalog = await res.json();
+        }
+        if (Array.isArray(cachedCatalog) && cachedCatalog.length > 0) {
+          const shuffled = [...cachedCatalog];
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          renderProductCards(shuffled.slice(0, 4));
+        }
+      } catch (err) {
+        console.error('Failed to load coffee recommendations:', err);
+      }
+    }
+
+    // ─── UMBER FLUTE REEDED-GLASS BUTTON ENGINE ───
+    const UMBER_REF_W = 960;
+    const UMBER_REF_H = 720;
+    const UMBER_REF_ASPECT = UMBER_REF_W / UMBER_REF_H;
+    const UMBER_MAX_DPR = 2;
+    const UMBER_PIXEL_CAP = 2.6e6;
+    const UMBER_PERSPECTIVE = 1000;
+    const UMBER_MARGIN_X = 0.25;
+    const UMBER_MARGIN_T = 0.2;
+    const UMBER_MARGIN_B = 0.45;
+    const UMBER_UNIT_H = 200;
+
+    const UMBER_LOOP_S = 3.1;
+
+    const UMBER_EDGE_A0 = [-58.76, 33.63, -3.4];
+    const UMBER_EDGE_A1 = [0.1736, -0.339, 0.0943];
+    const UMBER_EDGE_A2 = [1.66, 1.769, -0.579];
+    const UMBER_DISC_X = [-163.8, 4.18, 4.16];
+    const UMBER_DISC_Y = [-18.4, 34.2, -14.96];
+    const UMBER_DISC_R = [156.2, -2.74, -7.41];
+    const UMBER_POOL_K = [1.089, -0.089, 0.344];
+    const UMBER_POOL_AT = [-139.7, 133.2];
+    const UMBER_POOL_TINT = 2.0;
+    const UMBER_GLOW_K = [0.175, -0.175, 0];
+    const UMBER_GLOW_AT = [-250, 20];
+    const UMBER_LIGHT_SIZE = [230, 200];
+
+    const UMBER_REEDS = 6;
+    const UMBER_REED_M = 0.275;
+    const UMBER_REED_DY = 22.1;
+    const UMBER_REED_JOINT = 0.05;
+    const UMBER_REED_LENS = 0.04;
+
+    const UMBER_GROUND_GX = 0.088;
+    const UMBER_GROUND_GY = -0.853;
+    const UMBER_SOFT = 6.07;
+    const UMBER_SHADE_SINK = 0.107;
+    const UMBER_EMBER_GLOW = 0.106;
+    const UMBER_EMBER_WIDE = 11.1;
+    const UMBER_EMBER_LINE = 0.2;
+    const UMBER_EMBER_THIN = 4.2;
+
+    const UMBER_FROST_K = 1.0;
+    const UMBER_FROST_OFF = 4 / 200;
+    const UMBER_FROST_D = 10 / 200;
+    const UMBER_TOP_K = 0.22;
+    const UMBER_TOP_D = 4 / 200;
+    const UMBER_HAZE_K = 0.12;
+    const UMBER_HAZE_D = 14 / 200;
+    const UMBER_SHADOW_A = 0.22;
+    const UMBER_SHADOW_DY = 0.06;
+    const UMBER_SHADOW_D = 0.11;
+
+    const UMBER_LENS_R = 62;
+    const UMBER_LENS_MAG = 1.5;
+    const UMBER_LENS_RIM = 1.35;
+    const UMBER_PRISM = 0.12;
+    const UMBER_STRETCH = 0.4;
+    const UMBER_STRETCH_V = 700;
+    const UMBER_PULSE = 0.35;
+    const UMBER_WOBBLE = 22;
+    const UMBER_WOBBLE_DECAY = 3.2;
+    const UMBER_SQUISH = 0.975;
+
+    const UMBER_PRESET = {
+      scene: {
+        ground: "#703816",
+        shade: "#160A04",
+        ember: "#E28834",
+        glow: "#9A5A2B"
+      },
+      placement: {
+        x: 0,
+        y: 0,
+        angle: 0,
+        tilt: 0
+      },
+      response: {
+        lens: 5,
+        bend: 5,
+        prism: 5,
+        ripple: 5
+      },
+      advanced: {
+        refraction: 10,
+        step: 187,
+        frost: 14,
+        joints: 0,
+        rim: 23,
+        shadow: 0
+      },
+      reeds: 7,
+      speed: 3.8
+    };
+
+    function parseHexRGB(c, fb) {
+      if (!c) return fb;
+      const m = c.replace('#', '').trim();
+      if (m.length === 3) {
+        return [parseInt(m[0]+m[0], 16), parseInt(m[1]+m[1], 16), parseInt(m[2]+m[2], 16)];
+      }
+      if (m.length === 6) {
+        return [parseInt(m.substring(0, 2), 16), parseInt(m.substring(2, 4), 16), parseInt(m.substring(4, 6), 16)];
+      }
+      return fb;
+    }
+
+    function sdRoundRect(x, y, hw, hh, r) {
+      const qx = Math.abs(x) - hw + r;
+      const qy = Math.abs(y) - hh + r;
+      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+    }
+
+    function harm(k, co, si) {
+      return k[0] + k[1] * co + k[2] * si;
+    }
+
+    const spring = (x, v, to, w, dt, z = 2) => {
+      v += (w * w * (to - x) - z * w * v) * dt;
+      x += v * dt;
+      if (Math.abs(x - to) < 1e-4 && Math.abs(v) < 1e-3) return [to, 0];
+      return [x, v];
+    };
+
+    const fFormat = (x) => Number(x).toFixed(4);
+
+    const UMBER_VS = `#version 300 es
+    void main() {
+        vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+        gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+    }`;
+
+    const UMBER_FS = `#version 300 es
+    precision highp float;
+    uniform vec2 uRes;
+    uniform vec4 uBox;
+    uniform float uRad;
+    uniform float uPx;
+    uniform vec4 uEdge;
+    uniform vec2 uLight;
+    uniform vec4 uDisc;
+    uniform vec2 uReed;
+    uniform vec4 uLook;
+    uniform vec4 uHand;
+    uniform vec4 uLens;
+    uniform vec3 uVel;
+    uniform vec4 uWob;
+    uniform vec3 uGround;
+    uniform vec3 uShade;
+    uniform vec3 uEmber;
+    uniform vec3 uGlow;
+    out vec4 outColor;
+
+    float sdRound(vec2 p, vec2 b, float r) {
+        vec2 q = abs(p) - b + r;
+        return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    }
+
+    vec3 scene(vec2 q) {
+        float dA = q.y - (uEdge.x + uEdge.y * q.x + uEdge.z * 0.001 * q.x * q.x);
+        float dB = uDisc.z - length(q - uDisc.xy);
+        float d = max(dA, dB);
+        float cover = 1.0 / (1.0 + exp(-d / ${fFormat(UMBER_SOFT)}));
+        vec3 ground = uGround * max(0.0, 1.0 + ${fFormat(UMBER_GROUND_GX)} * q.x / 300.0 + ${fFormat(UMBER_GROUND_GY)} * q.y / 100.0);
+        vec3 col = mix(ground, uShade - ${fFormat(UMBER_SHADE_SINK)}, cover);
+        float e = d / ${fFormat(UMBER_EMBER_WIDE)};
+        float t = d / ${fFormat(UMBER_EMBER_THIN)};
+        col += uEmber * (${fFormat(UMBER_EMBER_GLOW)} * exp(-e * e) + ${fFormat(UMBER_EMBER_LINE)} * exp(-t * t));
+        vec2 lp = (q - vec2(${fFormat(UMBER_POOL_AT[0])}, ${fFormat(UMBER_POOL_AT[1])})) / vec2(${fFormat(UMBER_LIGHT_SIZE[0])}, ${fFormat(UMBER_LIGHT_SIZE[1])});
+        vec2 lg = (q - vec2(${fFormat(UMBER_GLOW_AT[0])}, ${fFormat(UMBER_GLOW_AT[1])})) / vec2(${fFormat(UMBER_LIGHT_SIZE[0])}, ${fFormat(UMBER_LIGHT_SIZE[1])});
+        float lit = 0.55 + 0.45 * cover;
+        col += uGround * ${fFormat(UMBER_POOL_TINT)} * uLight.x * exp(-dot(lp, lp)) * lit;
+        col = max(col, 0.0);
+        vec3 tint = uGlow / max(dot(uGlow, vec3(0.3, 0.59, 0.11)), 0.02);
+        return col * mix(vec3(1.0), tint, uLight.y * exp(-dot(lg, lg)));
+    }
+
+    vec3 reed(float i, float x, float y, float n, float rw) {
+        float c = (i + 0.5) * rw - 0.5 * n * rw;
+        float wob = uWob.y * sin(18.0 * uWob.z - abs(c - uWob.x) / 45.0) * step(abs(c - uWob.x) / 45.0, 18.0 * uWob.z);
+        vec2 q = vec2(c + x * uReed.x + wob, y + (i - 0.5 * (n - 1.0)) * uReed.y);
+        return scene(q);
+    }
+
+    void main() {
+        vec2 frag = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+        vec2 p = frag - uBox.xy;
+        float H = uBox.w * 2.0;
+        float W = uBox.z * 2.0;
+        float sd = sdRound(p, uBox.zw, uRad);
+        float cover = clamp(0.5 - sd, 0.0, 1.0);
+
+        float ss = sdRound(p - vec2(0.0, ${fFormat(UMBER_SHADOW_DY)} * H), uBox.zw, uRad);
+        float shadow = uLook.w * ${fFormat(UMBER_SHADOW_A)} * exp(-max(ss, 0.0) / (${fFormat(UMBER_SHADOW_D)} * H));
+        vec2 ed = min(frag, uRes - frag);
+        shadow *= smoothstep(0.0, 0.12 * H, min(ed.x, ed.y));
+        if (cover <= 0.0) {
+            outColor = vec4(0.0, 0.0, 0.0, shadow);
+            return;
+        }
+
+        float su = ${fFormat(UMBER_UNIT_H)} / H;
+        float n = uDisc.w;
+        float rw = W * su / n;
+        float xs = (p.x + uBox.z) * su;
+        float y = p.y * su;
+        float i = clamp(floor(xs / rw), 0.0, n - 1.0);
+        float x = xs - (i + 0.5) * rw;
+
+        float w = 0.0;
+        float rr = 2.0;
+        vec2 rel = p * su - uHand.xy;
+        if (uLens.x > 0.0) {
+            vec2 sr = vec2(dot(rel, uVel.xy), dot(rel, vec2(-uVel.y, uVel.x)));
+            rr = length(sr * vec2(1.0 / uVel.z, sqrt(uVel.z))) / uLens.x;
+            w = 1.0 - smoothstep(1.0 - 1.5 * su * uPx / uLens.x, 1.0, rr);
+        }
+
+        vec3 col = vec3(0.0);
+        if (w < 1.0) {
+            col = reed(i, x, y, n, rw);
+            float toJ = 0.5 * rw - abs(x);
+            float aa = 1.2 * su;
+            if (toJ < aa) {
+                float j = i + sign(x);
+                if (j >= 0.0 && j <= n - 1.0) {
+                    vec3 nb = reed(j, x - sign(x) * rw, y, n, rw);
+                    col = mix(nb, col, 0.5 + 0.5 * toJ / aa);
+                }
+            }
+            float u2 = 2.0 * x / rw;
+            float jl = toJ / (1.6 * su * uPx);
+            col += uLook.y * (${fFormat(UMBER_REED_LENS)} * u2 * u2 * u2 * u2 + ${fFormat(UMBER_REED_JOINT)} * exp(-jl * jl));
+        }
+        if (w > 0.0) {
+            vec2 c0 = uHand.xy + vec2(0.0, uHand.z);
+            float t = min(rr * rr, 1.0);
+            vec2 v = rel * mix(1.0 / uLens.y, uLens.z, t);
+            vec3 lc;
+            if (uLens.w > 0.0) {
+                float dsp = uLens.w * t;
+                lc = vec3(scene(c0 + v * (1.0 - dsp)).r, scene(c0 + v).g, scene(c0 + v * (1.0 + dsp)).b);
+            } else {
+                lc = scene(c0 + v);
+            }
+            float e1 = (rr - 0.86) / 0.07;
+            lc *= 1.0 - 0.25 * exp(-e1 * e1);
+            vec2 dir = rel / max(length(rel), 1e-3);
+            float low = max(dot(dir, vec2(0.45, 0.89)), 0.0);
+            lc += 0.24 * smoothstep(0.5, 0.92, rr) * (1.0 - smoothstep(0.92, 1.0, rr)) * low * low * vec3(1.0, 0.96, 0.9);
+            float e2 = (rr - 0.97) / max(0.035, 1.2 * su * uPx / uLens.x);
+            lc += (0.18 + 0.4 * max(dot(dir, vec2(-0.6, -0.8)), 0.0)) * exp(-e2 * e2);
+            vec2 hl = (rel / uLens.x - vec2(-0.36, -0.42)) / vec2(0.16, 0.11);
+            lc += 0.22 * exp(-dot(hl, hl));
+            col = mix(col, lc, w);
+        }
+
+        float ax = abs(p.x);
+        float inner = uBox.z - uRad;
+        float yb = ax <= inner ? uBox.w : uBox.w - uRad + sqrt(max(uRad * uRad - (ax - inner) * (ax - inner), 0.0));
+        float dBot = max(yb - p.y, 0.0) / H;
+        float dE = max(-sd, 0.0);
+        float frost = uLook.x * ${fFormat(UMBER_FROST_K)} * exp(-max(dBot - ${fFormat(UMBER_FROST_OFF)}, 0.0) / ${fFormat(UMBER_FROST_D)});
+        frost += uLook.x * ${fFormat(UMBER_TOP_K)} * exp(-(p.y + uBox.w) / (${fFormat(UMBER_TOP_D)} * H));
+        frost += uLook.x * ${fFormat(UMBER_HAZE_K)} * exp(-dE / (${fFormat(UMBER_HAZE_D)} * H));
+        col = mix(col, vec3(0.93, 0.93, 0.94), clamp(frost * (1.0 - 0.65 * w), 0.0, 1.0));
+
+        float lineD = dE / (0.9 * uPx);
+        col = mix(col, vec3(0.93, 0.92, 0.92), clamp(uLook.z * 0.85 * exp(-lineD * lineD), 0.0, 1.0));
+
+        outColor = vec4(clamp(col, 0.0, 1.0) * cover, cover) + vec4(0.0, 0.0, 0.0, shadow * (1.0 - cover));
+    }`;
+
+    class UmberFluteButton {
+      constructor(rootEl, options = {}) {
+        this.root = rootEl;
+        this.stage = rootEl.querySelector('.umber-flute-stage');
+        this.canvas = rootEl.querySelector('.umber-flute-canvas');
+        this.target = rootEl.querySelector('.umber-flute-target');
+        if (!this.root || !this.stage || !this.canvas || !this.target) return;
+
+        this.options = Object.assign({}, UMBER_PRESET, options);
+        this.options.scene = Object.assign({}, UMBER_PRESET.scene, options.scene);
+        this.options.response = Object.assign({}, UMBER_PRESET.response, options.response);
+        this.options.advanced = Object.assign({}, UMBER_PRESET.advanced, options.advanced);
+
+        this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        this.ground = parseHexRGB(this.options.scene.ground, [112, 56, 22]);
+        this.shade = parseHexRGB(this.options.scene.shade, [22, 10, 4]);
+        this.ember = parseHexRGB(this.options.scene.ember, [226, 136, 52]);
+        this.glow = parseHexRGB(this.options.scene.glow, [154, 90, 43]);
+
+        this.gl = this.canvas.getContext('webgl2', {
+          alpha: true,
+          antialias: false,
+          depth: false,
+          stencil: false,
+          premultipliedAlpha: true,
+          preserveDrawingBuffer: false,
+          powerPreference: 'low-power'
+        });
+
+        if (!this.gl) {
+          this.target.classList.add('fallback');
+          return;
+        }
+
+        this.prog = null;
+        this.vao = null;
+        this.U = {};
+        this.uni = new Float64Array(52).fill(NaN);
+
+        if (!this.build()) {
+          this.target.classList.add('fallback');
+          return;
+        }
+
+        this.clock = 0;
+        this.ptrIn = false;
+        this.ptrDown = false;
+        this.focused = false;
+        this.hasPtr = false;
+        this.cx = 0;
+        this.cy = 0;
+        this.lx = 0;
+        this.ly = 0;
+        this.ptrDirty = false;
+
+        this.ex = 0;
+        this.exv = 0;
+        this.ey = 0;
+        this.eyv = 0;
+        this.hov = 0;
+        this.hovV = 0;
+
+        this.lr = 0;
+        this.lrv = 0;
+        this.vx = 0;
+        this.vxv = 0;
+        this.vy = 0;
+        this.vyv = 0;
+        this.hxPrev = 0;
+        this.hyPrev = 0;
+        this.pz = 0;
+        this.pzv = 0;
+
+        this.sq = 1;
+        this.sqv = 0;
+        this.wobX = 0;
+        this.wobT = 99;
+        this.wobA = 0;
+
+        this.bw = 0;
+        this.bh = 0;
+        this.rr = 0;
+        this.stageW = 0;
+        this.stageH = 0;
+        this.q = 1;
+        this.wantResize = true;
+
+        this.raf = 0;
+        this.lastTick = -1;
+        this.lastDraw = -1;
+        this.onScreen = true;
+        this.tabVisible = !document.hidden;
+        this.lost = false;
+
+        this.boundFrame = this.frame.bind(this);
+        this.boundWake = this.wake.bind(this);
+
+        this.initEvents();
+        this.applySize();
+        this.wake();
+      }
+
+      set1(slot, name, v) {
+        if (this.uni[slot] === v) return;
+        this.uni[slot] = v;
+        this.gl.uniform1f(this.U[name], v);
+      }
+
+      set3(slot, name, c) {
+        if (this.uni[slot] === c[0] && this.uni[slot+1] === c[1] && this.uni[slot+2] === c[2]) return;
+        this.uni[slot] = c[0];
+        this.uni[slot+1] = c[1];
+        this.uni[slot+2] = c[2];
+        this.gl.uniform3f(this.U[name], c[0]/255, c[1]/255, c[2]/255);
+      }
+
+      set4(slot, name, a, b, c, d) {
+        if (this.uni[slot] === a && this.uni[slot+1] === b && this.uni[slot+2] === c && this.uni[slot+3] === d) return;
+        this.uni[slot] = a;
+        this.uni[slot+1] = b;
+        this.uni[slot+2] = c;
+        this.uni[slot+3] = d;
+        this.gl.uniform4f(this.U[name], a, b, c, d);
+      }
+
+      build() {
+        const gl = this.gl;
+        const sh = (type, src) => {
+          const s = gl.createShader(type);
+          if (!s) return null;
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) {
+            console.warn('UmberFlute shader compile error:', gl.getShaderInfoLog(s));
+            return null;
+          }
+          return s;
+        };
+
+        const vs = sh(gl.VERTEX_SHADER, UMBER_VS);
+        const fs = sh(gl.FRAGMENT_SHADER, UMBER_FS);
+        if (!vs || !fs) return false;
+
+        const p = gl.createProgram();
+        if (!p) return false;
+        gl.attachShader(p, vs);
+        gl.attachShader(p, fs);
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
+          console.warn('UmberFlute link error:', gl.getProgramInfoLog(p));
+          return false;
+        }
+
+        this.prog = p;
+        this.vao = gl.createVertexArray();
+        for (const n of ['uRes', 'uBox', 'uRad', 'uPx', 'uEdge', 'uLight', 'uDisc', 'uReed', 'uLook', 'uHand', 'uLens', 'uVel', 'uWob', 'uGround', 'uShade', 'uEmber', 'uGlow']) {
+          this.U[n] = gl.getUniformLocation(p, n);
+        }
+        gl.useProgram(p);
+        this.uni.fill(NaN);
+        return true;
+      }
+
+      applySize() {
+        const bw = Math.max(80, this.root.clientWidth || 240);
+        const bh = Math.max(24, this.root.clientHeight || 48);
+        const rr = clamp(bh / 2, 0, Math.min(bw, bh) / 2);
+
+        const stageW = bw + 2 * UMBER_MARGIN_X * bh;
+        const stageH = bh * (1 + UMBER_MARGIN_T + UMBER_MARGIN_B);
+
+        this.bw = bw;
+        this.bh = bh;
+        this.rr = rr;
+        this.stageW = stageW;
+        this.stageH = stageH;
+
+        this.stage.style.left = `${(-UMBER_MARGIN_X * bh).toFixed(2)}px`;
+        this.stage.style.top = `${(-UMBER_MARGIN_T * bh).toFixed(2)}px`;
+        this.stage.style.width = `${stageW.toFixed(2)}px`;
+        this.stage.style.height = `${stageH.toFixed(2)}px`;
+        this.stage.style.transformOrigin = `50% ${(UMBER_MARGIN_T * bh + bh / 2).toFixed(2)}px`;
+
+        this.target.style.left = `${(UMBER_MARGIN_X * bh).toFixed(2)}px`;
+        this.target.style.top = `${(UMBER_MARGIN_T * bh).toFixed(2)}px`;
+        this.target.style.width = `${bw.toFixed(2)}px`;
+        this.target.style.height = `${bh.toFixed(2)}px`;
+        this.target.style.borderRadius = `${rr.toFixed(2)}px`;
+
+        const dpr = Math.min(UMBER_MAX_DPR, window.devicePixelRatio || 1);
+        let bs = Math.min(UMBER_MAX_DPR, dpr) * this.q;
+        bs = Math.min(bs, Math.sqrt(UMBER_PIXEL_CAP / Math.max(1, stageW * stageH)));
+
+        const bw2 = Math.max(1, Math.round(stageW * bs));
+        const bh2 = Math.max(1, Math.round(stageH * bs));
+
+        if (this.canvas.width !== bw2) this.canvas.width = bw2;
+        if (this.canvas.height !== bh2) this.canvas.height = bh2;
+        this.wantResize = false;
+      }
+
+      initEvents() {
+        this.onMove = (e) => {
+          if (e.clientX === this.cx && e.clientY === this.cy && this.hasPtr && e.type === 'pointermove') return;
+          this.cx = e.clientX;
+          this.cy = e.clientY;
+          this.hasPtr = true;
+          this.ptrDirty = true;
+          this.wake();
+        };
+
+        this.onLeave = (e) => {
+          if (e.pointerType === 'touch' && this.ptrDown) return;
+          this.hasPtr = false;
+          this.ptrIn = false;
+          this.ptrDown = false;
+          this.wake();
+        };
+
+        this.onDown = (e) => {
+          this.onMove(e);
+          this.mapPointer();
+          if (!this.ptrIn) return;
+          this.ptrDown = true;
+          this.press(this.lx);
+        };
+
+        this.onUp = (e) => {
+          this.ptrDown = false;
+          if (e.pointerType === 'touch') {
+            this.hasPtr = false;
+            this.ptrIn = false;
+          }
+          this.wake();
+        };
+
+        this.onScroll = () => {
+          if (this.hasPtr) this.ptrDirty = true;
+        };
+
+        this.root.addEventListener('pointermove', this.onMove);
+        this.root.addEventListener('pointerenter', this.onMove);
+        this.root.addEventListener('pointerleave', this.onLeave);
+        this.root.addEventListener('pointerdown', this.onDown);
+        window.addEventListener('pointerup', this.onUp);
+        window.addEventListener('pointercancel', this.onUp);
+        window.addEventListener('scroll', this.onScroll, { passive: true, capture: true });
+
+        this.target.addEventListener('focus', () => { this.focused = true; this.wake(); });
+        this.target.addEventListener('blur', () => { this.focused = false; this.wake(); });
+        this.target.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') this.press(0);
+        });
+
+        this.ro = new ResizeObserver(() => {
+          this.wantResize = true;
+          this.wake();
+        });
+        this.ro.observe(this.root);
+
+        this.io = new IntersectionObserver((entries) => {
+          this.onScreen = entries[entries.length - 1].isIntersecting;
+          this.wake();
+        });
+        this.io.observe(this.root);
+
+        this.onVis = () => {
+          this.tabVisible = !document.hidden;
+          this.wake();
+        };
+        document.addEventListener('visibilitychange', this.onVis);
+
+        this.onContextLost = (e) => {
+          e.preventDefault();
+          this.lost = true;
+        };
+        this.onContextRestored = () => {
+          this.lost = false;
+          if (this.build()) {
+            this.wantResize = true;
+            this.wake();
+          }
+        };
+        this.canvas.addEventListener('webglcontextlost', this.onContextLost);
+        this.canvas.addEventListener('webglcontextrestored', this.onContextRestored);
+      }
+
+      mapPointer() {
+        if (!this.hasPtr) return;
+        this.ptrDirty = false;
+        const r = this.target.getBoundingClientRect();
+        this.lx = this.cx - (r.left + r.width / 2);
+        this.ly = this.cy - (r.top + r.height / 2);
+        this.ptrIn = sdRoundRect(this.lx, this.ly, this.bw / 2, this.bh / 2, this.rr) < (this.ptrIn ? 4 : 0);
+      }
+
+      press(x) {
+        if (this.mq.matches) return;
+        this.wobX = (x / Math.max(1, this.bh)) * UMBER_UNIT_H;
+        this.wobT = 0;
+        this.wobA = (this.options.response.ripple / 5) * UMBER_WOBBLE;
+        this.sqv -= 0.9;
+        this.pzv += 9;
+        this.wake();
+      }
+
+      step(dt) {
+        const reduced = this.mq.matches;
+        this.clock += dt * (reduced ? 0 : clamp(this.options.speed, 0, 10) / 5);
+        const hot = (this.ptrIn || this.ptrDown) && !reduced;
+
+        const tx = hot ? clamp(this.lx / this.bw, -0.5, 0.5) : 0;
+        const ty = hot ? clamp(this.ly / this.bh, -0.5, 0.5) : 0;
+        [this.ex, this.exv] = spring(this.ex, this.exv, tx, hot ? 46 : 14, dt);
+        [this.ey, this.eyv] = spring(this.ey, this.eyv, ty, hot ? 46 : 14, dt);
+        [this.hov, this.hovV] = spring(this.hov, this.hovV, hot || (this.focused && !reduced) ? 1 : 0, 20, dt);
+
+        [this.lr, this.lrv] = spring(this.lr, this.lrv, hot || (this.focused && !reduced) ? 1 : 0, 16, dt, 1.1);
+
+        const hx = this.ex * (this.bw / Math.max(1, this.bh)) * UMBER_UNIT_H;
+        const hy = this.ey * UMBER_UNIT_H;
+        const rvx = dt > 0 ? (hx - this.hxPrev) / dt : 0;
+        const rvy = dt > 0 ? (hy - this.hyPrev) / dt : 0;
+        this.hxPrev = hx;
+        this.hyPrev = hy;
+
+        [this.vx, this.vxv] = spring(this.vx, this.vxv, rvx, 14, dt);
+        [this.vy, this.vyv] = spring(this.vy, this.vyv, rvy, 14, dt);
+        [this.pz, this.pzv] = spring(this.pz, this.pzv, 0, 22, dt, 0.7);
+        [this.sq, this.sqv] = spring(this.sq, this.sqv, this.ptrDown && this.ptrIn && !reduced ? UMBER_SQUISH : 1, 34, dt, 0.9);
+
+        if (this.wobT < 99) {
+          this.wobT += dt;
+          if (this.wobA * Math.exp(-UMBER_WOBBLE_DECAY * this.wobT) < 0.05) this.wobT = 99;
+        }
+      }
+
+      draw() {
+        if (this.lost || !this.prog) return;
+        const gl = this.gl;
+        if (this.wantResize) this.applySize();
+
+        gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+        gl.useProgram(this.prog);
+        gl.bindVertexArray(this.vao);
+
+        const k = this.canvas.width / this.stageW;
+        const unit = k;
+        const hw = (this.bw / 2) * unit;
+        const hh = (this.bh / 2) * unit;
+
+        gl.uniform2f(this.U.uRes, this.canvas.width, this.canvas.height);
+        this.set4(0, 'uBox', this.canvas.width / 2, (UMBER_MARGIN_T * this.bh + this.bh / 2) * unit, hw, hh);
+        this.set1(4, 'uRad', this.rr * unit);
+        this.set1(5, 'uPx', k);
+
+        const ph = (this.clock / UMBER_LOOP_S) * Math.PI * 2;
+        const co = Math.cos(ph);
+        const si = Math.sin(ph);
+
+        this.set4(8, 'uEdge', harm(UMBER_EDGE_A0, co, si), harm(UMBER_EDGE_A1, co, si), harm(UMBER_EDGE_A2, co, si), 0);
+        gl.uniform2f(this.U.uLight, Math.max(0, harm(UMBER_POOL_K, co, si)), Math.max(0, harm(UMBER_GLOW_K, co, si)));
+
+        const n = Math.round(clamp(this.options.reeds, 2, 16));
+        this.set4(12, 'uDisc', harm(UMBER_DISC_X, co, si), harm(UMBER_DISC_Y, co, si), harm(UMBER_DISC_R, co, si), n);
+
+        const stepY = UMBER_REED_DY * (this.options.advanced.step / 100) * (UMBER_REEDS / n);
+        gl.uniform2f(this.U.uReed, UMBER_REED_M * (this.options.advanced.refraction / 100), stepY);
+        this.set4(20, 'uLook', this.options.advanced.frost / 100, this.options.advanced.joints / 100, this.options.advanced.rim / 100, this.options.advanced.shadow / 100);
+
+        const ri = clamp((this.ex + 0.5) * n - 0.5, 0, n - 1);
+        this.set4(24, 'uHand', this.ex * (this.bw / Math.max(1, this.bh)) * UMBER_UNIT_H, this.ey * UMBER_UNIT_H, (ri - 0.5 * (n - 1)) * stepY, 0);
+
+        const R = Math.max(0, this.lr) * (this.options.response.lens / 5) * UMBER_LENS_R;
+        const bend = this.options.response.bend / 5;
+        const mag = Math.max(0.3, 1 + (UMBER_LENS_MAG - 1) * bend * (1 + UMBER_PULSE * this.pz));
+        this.set4(44, 'uLens', R > 0.5 ? R : 0, mag, 1 + (UMBER_LENS_RIM - 1) * bend, (this.options.response.prism / 5) * UMBER_PRISM);
+
+        const sp = Math.hypot(this.vx, this.vy);
+        gl.uniform3f(this.U.uVel, sp > 1e-3 ? this.vx / sp : 1, sp > 1e-3 ? this.vy / sp : 0, 1 + UMBER_STRETCH * Math.tanh(sp / UMBER_STRETCH_V));
+
+        const wa = this.wobT < 99 ? this.wobA * Math.exp(-UMBER_WOBBLE_DECAY * this.wobT) : 0;
+        this.set4(28, 'uWob', this.wobX, wa, this.wobT < 99 ? this.wobT : 0, 0);
+
+        this.set3(32, 'uGround', this.ground);
+        this.set3(35, 'uShade', this.shade);
+        this.set3(38, 'uEmber', this.ember);
+        this.set3(41, 'uGlow', this.glow);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+
+      frame(now) {
+        this.raf = 0;
+        if (!this.onScreen || !this.tabVisible || this.lost) {
+          this.lastTick = -1;
+          this.lastDraw = -1;
+          return;
+        }
+
+        const dt = this.lastDraw < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastDraw) / 1000);
+        this.lastDraw = now;
+
+        if (this.ptrDirty || this.sqv !== 0) this.mapPointer();
+        this.step(dt);
+
+        const looping = !this.mq.matches && this.options.speed > 0;
+        const springs = this.exv !== 0 || this.eyv !== 0 || this.hovV !== 0 || this.sqv !== 0 || this.lrv !== 0 || this.vxv !== 0 || this.vyv !== 0 || this.pzv !== 0 || this.wobT < 99;
+
+        if (this.sq !== 1) {
+          this.stage.style.transform = `scale(${this.sq.toFixed(4)})`;
+        } else if (this.stage.style.transform !== '') {
+          this.stage.style.transform = '';
+        }
+
+        this.draw();
+
+        if (looping || springs) {
+          this.raf = requestAnimationFrame(this.boundFrame);
+        } else {
+          this.lastTick = -1;
+          this.lastDraw = -1;
+        }
+      }
+
+      wake() {
+        if (this.raf === 0 && this.onScreen && this.tabVisible && !this.lost) {
+          this.raf = requestAnimationFrame(this.boundFrame);
+        }
+      }
+
+      destroy() {
+        if (this.raf) cancelAnimationFrame(this.raf);
+        this.raf = 0;
+        if (this.ro) this.ro.disconnect();
+        if (this.io) this.io.disconnect();
+        this.root.removeEventListener('pointermove', this.onMove);
+        this.root.removeEventListener('pointerenter', this.onMove);
+        this.root.removeEventListener('pointerleave', this.onLeave);
+        this.root.removeEventListener('pointerdown', this.onDown);
+        window.removeEventListener('pointerup', this.onUp);
+        window.removeEventListener('pointercancel', this.onUp);
+        window.removeEventListener('scroll', this.onScroll, { capture: true });
+        document.removeEventListener('visibilitychange', this.onVis);
+        this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+        this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
+      }
+    }
+
+    window._umberFluteButtons = [];
+
+    function initAllUmberFluteButtons() {
+      if (window._umberFluteButtons && window._umberFluteButtons.length > 0) {
+        window._umberFluteButtons.forEach(btn => btn.destroy());
+      }
+      window._umberFluteButtons = [];
+
+      const containers = document.querySelectorAll('.umber-flute-container');
+      containers.forEach(container => {
+        const btn = new UmberFluteButton(container);
+        window._umberFluteButtons.push(btn);
+      });
+    }
+
+    function renderProductCards(products) {
+      const grid = document.getElementById('dynamic-coffee-grid');
+      if (!grid) return;
+
+      grid.innerHTML = products.map(p => {
+        const title = escapeHtml(p.title);
+        const roaster = escapeHtml(p.roaster);
+        const origin = escapeHtml(p.origin || (roaster + ' · India'));
+        const desc = escapeHtml(p.description || `Single-origin specialty coffee roasted by ${roaster} in India.`);
+        const badge = escapeHtml(p.badge || 'Specialty Lot');
+        const price = p.price ? `₹${p.price}` : 'Verified Price';
+        const bagSize = p.bagSize ? escapeHtml(p.bagSize) : '250g';
+        const imgUrl = p.image || 'assets/seed-coorg-arabica.jpg';
+        const productUrl = p.productUrl || 'https://coffeebeansindia.com/';
+
+        return `
+          <div class="coffee-pack-card" data-id="${escapeHtml(p.id)}">
+            <div class="pack-image-wrap">
+              <img src="${imgUrl}" alt="${title}" loading="lazy" onerror="this.onerror=null; this.src='assets/seed-coorg-arabica.jpg'; this.style.objectFit='cover';" />
+              <span class="pack-badge">${badge}</span>
+            </div>
+            <div class="pack-body">
+              <span class="pack-origin-tag" title="${origin}">${origin}</span>
+              <h3 class="pack-title" title="${title}">${title}</h3>
+              <p class="pack-notes" title="${desc}">${desc}</p>
+              <div class="pack-meta-row">
+                <span class="pack-roaster-badge" title="${roaster}">By ${roaster}</span>
+                <span class="pack-price">${price} <small style="font-size:11px;font-weight:600;opacity:0.7">/ ${bagSize}</small></span>
+              </div>
+              <div class="umber-flute-container" data-url="${productUrl}">
+                <div class="umber-flute-stage">
+                  <canvas class="umber-flute-canvas" aria-hidden="true"></canvas>
+                  <a href="${productUrl}" target="_blank" rel="noopener noreferrer" class="umber-flute-target coffeebeans-buy-btn" title="Buy on CoffeeBeansIndia" draggable="false">
+                    <span class="umber-flute-label">
+                      <span class="umber-flute-text">Buy on CoffeeBeansIndia</span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
+                    </span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.style.opacity = '1';
+      grid.style.transform = 'scale(1)';
+
+      // Initialize Umber Flute frosted reeded-glass button shaders
+      requestAnimationFrame(() => {
+        initAllUmberFluteButtons();
+      });
+    }
+
+    // Initial setup
+    fetchAndRenderProducts();
+    goToStage(0);
+    window.addEventListener('load', updateCherryPosition);
+  </script>
+</body>
+</html>
